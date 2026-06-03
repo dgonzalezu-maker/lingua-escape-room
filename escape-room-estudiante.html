@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operación LINGUA — Escape Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: rgba(120,120,200,0.15);
+  --border-bright: rgba(120,120,200,0.4);
+  --accent: #7c6fff;
+  --accent2: #4ecdc4;
+  --accent3: #ff6b6b;
+  --text: #e8e8f0;
+  --text-dim: #7a7a9a;
+  --text-dimmer: #4a4a6a;
+  --amber: #f59e0b;
+  --green: #10b981;
+  --mono: 'Space Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+
+/* Scanlines effect */
+body::before { content:''; position:fixed; inset:0; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px); pointer-events:none; z-index:9999; }
+
+/* Login screen */
+#login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
+.login-card { max-width:480px; width:100%; }
+.login-logo { font-family:var(--mono); font-size:11px; color:var(--accent); letter-spacing:0.2em; margin-bottom:2rem; opacity:0.7; }
+.login-title { font-size:2.2rem; font-weight:600; line-height:1.1; margin-bottom:0.5rem; }
+.login-title span { color:var(--accent); }
+.login-sub { color:var(--text-dim); font-size:0.95rem; margin-bottom:2.5rem; line-height:1.6; }
+.field-label { font-family:var(--mono); font-size:10px; color:var(--accent); letter-spacing:0.15em; margin-bottom:0.5rem; display:block; }
+.field-input { width:100%; background:var(--surface); border:1px solid var(--border); color:var(--text); font-family:var(--mono); font-size:14px; padding:12px 16px; border-radius:6px; outline:none; transition:border-color 0.2s; margin-bottom:1.25rem; }
+.field-input:focus { border-color:var(--accent); }
+.field-input::placeholder { color:var(--text-dimmer); }
+.btn-primary { width:100%; background:var(--accent); color:#fff; border:none; font-family:var(--sans); font-size:15px; font-weight:600; padding:14px; border-radius:6px; cursor:pointer; transition:opacity 0.2s, transform 0.1s; }
+.btn-primary:hover { opacity:0.9; }
+.btn-primary:active { transform:scale(0.99); }
+.btn-primary:disabled { opacity:0.4; cursor:not-allowed; }
+.login-note { font-size:12px; color:var(--text-dimmer); margin-top:1rem; font-family:var(--mono); }
+
+/* Main app */
+#app { display:none; min-height:100vh; }
+
+/* Top bar */
+.topbar { position:sticky; top:0; z-index:100; background:var(--bg); border-bottom:1px solid var(--border); padding:0 2rem; height:52px; display:flex; align-items:center; justify-content:space-between; }
+.topbar-left { display:flex; align-items:center; gap:1rem; }
+.topbar-logo { font-family:var(--mono); font-size:11px; color:var(--accent); letter-spacing:0.15em; }
+.topbar-user { font-size:13px; color:var(--text-dim); }
+.topbar-timer { font-family:var(--mono); font-size:14px; color:var(--amber); }
+
+/* Progress bar */
+.progress-bar { height:3px; background:var(--surface2); position:relative; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2)); transition:width 0.6s ease; }
+
+/* Main layout */
+.main-layout { max-width:860px; margin:0 auto; padding:2rem; }
+
+/* Intro screen */
+#intro-screen { padding:3rem 0; }
+.intro-badge { font-family:var(--mono); font-size:10px; color:var(--accent2); letter-spacing:0.2em; margin-bottom:1.5rem; }
+.intro-title { font-size:2.4rem; font-weight:600; line-height:1.1; margin-bottom:1rem; }
+.intro-title em { color:var(--accent); font-style:normal; }
+.intro-narrative { background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:0 8px 8px 0; padding:1.5rem; margin:2rem 0; line-height:1.8; color:var(--text-dim); font-size:0.95rem; }
+.intro-narrative strong { color:var(--text); }
+.intro-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; margin:2rem 0; }
+.intro-stat { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:1.25rem; text-align:center; }
+.intro-stat-num { font-family:var(--mono); font-size:1.8rem; color:var(--accent); font-weight:700; }
+.intro-stat-label { font-size:12px; color:var(--text-dim); margin-top:4px; }
+.btn-start { background:var(--accent); color:#fff; border:none; font-family:var(--sans); font-size:16px; font-weight:600; padding:16px 40px; border-radius:8px; cursor:pointer; transition:all 0.2s; margin-top:1rem; }
+.btn-start:hover { background:#6b5fe8; transform:translateY(-1px); }
+
+/* Reto screen */
+#reto-screen { display:none; padding:2rem 0; }
+.reto-header { margin-bottom:2rem; }
+.reto-num-label { font-family:var(--mono); font-size:10px; color:var(--accent); letter-spacing:0.2em; margin-bottom:0.5rem; }
+.reto-title { font-size:1.8rem; font-weight:600; margin-bottom:0.25rem; }
+.reto-concepto { font-size:13px; color:var(--accent2); font-family:var(--mono); }
+
+.evidence-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1.5rem; margin-bottom:1.5rem; }
+.evidence-label { font-family:var(--mono); font-size:10px; color:var(--amber); letter-spacing:0.15em; margin-bottom:0.75rem; display:flex; align-items:center; gap:8px; }
+.evidence-label::before { content:''; display:inline-block; width:8px; height:8px; background:var(--amber); border-radius:50%; }
+.evidence-content { font-size:14px; line-height:1.8; color:var(--text-dim); }
+.evidence-content strong { color:var(--text); }
+.evidence-content .highlight { background:rgba(124,111,255,0.12); border:1px solid rgba(124,111,255,0.2); border-radius:4px; padding:2px 6px; color:var(--accent); font-family:var(--mono); font-size:12px; }
+.evidence-table { width:100%; border-collapse:collapse; margin:0.75rem 0; font-size:13px; }
+.evidence-table th { font-family:var(--mono); font-size:10px; color:var(--accent); letter-spacing:0.1em; text-align:left; padding:6px 10px; border-bottom:1px solid var(--border); }
+.evidence-table td { padding:8px 10px; border-bottom:1px solid var(--border); color:var(--text-dim); }
+.evidence-table td.warn { color:var(--amber); }
+.evidence-table td.red { color:var(--accent3); }
+
+.question-block { margin-bottom:1.5rem; }
+.question-label { font-size:14px; font-weight:500; margin-bottom:0.75rem; color:var(--text); line-height:1.6; }
+.question-label span { font-family:var(--mono); font-size:11px; color:var(--accent); margin-right:6px; }
+.question-textarea { width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); font-family:var(--sans); font-size:14px; padding:14px; border-radius:8px; outline:none; resize:vertical; min-height:100px; transition:border-color 0.2s; line-height:1.7; }
+.question-textarea:focus { border-color:var(--accent); }
+.question-textarea::placeholder { color:var(--text-dimmer); }
+
+.submit-row { display:flex; align-items:center; gap:1rem; margin-top:1.5rem; }
+.btn-submit { background:var(--accent); color:#fff; border:none; font-family:var(--sans); font-size:15px; font-weight:600; padding:12px 32px; border-radius:8px; cursor:pointer; transition:all 0.2s; }
+.btn-submit:hover:not(:disabled) { background:#6b5fe8; }
+.btn-submit:disabled { opacity:0.4; cursor:not-allowed; }
+.char-count { font-family:var(--mono); font-size:11px; color:var(--text-dimmer); }
+
+/* Feedback */
+.feedback-panel { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1.5rem; margin-top:1.5rem; display:none; }
+.feedback-panel.visible { display:block; animation:fadeIn 0.4s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.feedback-header { display:flex; align-items:center; gap:10px; margin-bottom:1rem; }
+.feedback-score-badge { font-family:var(--mono); font-size:11px; padding:4px 10px; border-radius:4px; font-weight:700; }
+.score-4 { background:rgba(16,185,129,0.15); color:var(--green); border:1px solid rgba(16,185,129,0.3); }
+.score-3 { background:rgba(245,158,11,0.15); color:var(--amber); border:1px solid rgba(245,158,11,0.3); }
+.score-2, .score-1 { background:rgba(255,107,107,0.12); color:var(--accent3); border:1px solid rgba(255,107,107,0.25); }
+.feedback-label-text { font-family:var(--mono); font-size:11px; color:var(--text-dim); }
+.feedback-text { font-size:14px; line-height:1.8; color:var(--text-dim); }
+.feedback-text strong { color:var(--text); }
+.feedback-socratics { margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border); }
+.socratics-label { font-family:var(--mono); font-size:10px; color:var(--accent2); letter-spacing:0.15em; margin-bottom:0.75rem; }
+.socratic-q { background:var(--surface2); border-radius:6px; padding:10px 14px; font-size:13px; color:var(--text-dim); margin-bottom:6px; line-height:1.6; }
+.socratic-q::before { content:'→ '; color:var(--accent2); font-family:var(--mono); }
+.unlock-banner { display:none; margin-top:1rem; background:rgba(78,205,196,0.08); border:1px solid rgba(78,205,196,0.25); border-radius:8px; padding:14px; text-align:center; }
+.unlock-banner.visible { display:block; }
+.unlock-banner p { font-size:14px; color:var(--accent2); font-weight:500; margin-bottom:8px; }
+.btn-next { background:var(--accent2); color:#0a0a0f; border:none; font-family:var(--sans); font-size:14px; font-weight:700; padding:10px 28px; border-radius:6px; cursor:pointer; transition:all 0.2s; }
+.btn-next:hover { opacity:0.9; transform:translateY(-1px); }
+.retry-note { font-size:13px; color:var(--text-dimmer); margin-top:0.75rem; }
+
+/* Final screen */
+#final-screen { display:none; padding:3rem 0; text-align:center; }
+.final-icon { font-size:3rem; margin-bottom:1rem; }
+.final-title { font-size:2rem; font-weight:600; margin-bottom:0.5rem; }
+.final-sub { color:var(--text-dim); font-size:15px; margin-bottom:2.5rem; }
+.final-scores { display:grid; grid-template-columns:repeat(5,1fr); gap:0.75rem; max-width:600px; margin:0 auto 2.5rem; text-align:center; }
+.final-score-item { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:1rem 0.5rem; }
+.final-score-num { font-family:var(--mono); font-size:1.5rem; font-weight:700; }
+.final-score-label { font-size:11px; color:var(--text-dim); margin-top:4px; line-height:1.3; }
+.final-total { background:var(--surface); border:1px solid var(--border-bright); border-radius:10px; padding:1.5rem; max-width:320px; margin:0 auto 2rem; }
+.final-total-label { font-family:var(--mono); font-size:10px; color:var(--accent); letter-spacing:0.2em; margin-bottom:0.5rem; }
+.final-total-num { font-family:var(--mono); font-size:3rem; font-weight:700; color:var(--accent); }
+.final-total-denom { font-size:1rem; color:var(--text-dim); }
+.btn-export { background:var(--surface2); color:var(--text); border:1px solid var(--border-bright); font-family:var(--sans); font-size:14px; font-weight:500; padding:12px 28px; border-radius:8px; cursor:pointer; transition:all 0.2s; }
+.btn-export:hover { border-color:var(--accent); color:var(--accent); }
+
+/* Loading spinner */
+.loading-row { display:flex; align-items:center; gap:10px; padding:1rem 0; color:var(--text-dim); font-size:14px; }
+.spinner { width:18px; height:18px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* Locked overlay */
+.locked-msg { text-align:center; padding:3rem; color:var(--text-dim); }
+.locked-icon { font-size:2.5rem; margin-bottom:1rem; }
+.locked-title { font-size:1.2rem; font-weight:500; color:var(--text); margin-bottom:0.5rem; }
+
+/* Nav dots */
+.nav-dots { display:flex; gap:8px; align-items:center; }
+.nav-dot { width:28px; height:28px; border-radius:50%; border:1px solid var(--border); background:var(--surface); font-family:var(--mono); font-size:11px; color:var(--text-dimmer); display:flex; align-items:center; justify-content:center; cursor:default; }
+.nav-dot.done { background:rgba(78,205,196,0.15); border-color:var(--accent2); color:var(--accent2); }
+.nav-dot.active { background:rgba(124,111,255,0.15); border-color:var(--accent); color:var(--accent); }
+.nav-dot.locked { opacity:0.4; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">LINGUA-7 INCIDENT REPORT // OPERACIÓN ÉTICA</div>
+    <h1 class="login-title">Operación<br><span>LINGUA</span></h1>
+    <p class="login-sub">El rector acaba de recibir una carta anónima. Tienes 60 minutos para descubrir qué falló éticamente con LINGUA-7 antes de que el sistema se expanda a toda la región.</p>
+    <label class="field-label">TU NOMBRE COMPLETO</label>
+    <input class="field-input" id="input-name" type="text" placeholder="ej. Valentina Ríos" autocomplete="off">
+    <label class="field-label">CÓDIGO DE SESIÓN (pregúntale a tu docente)</label>
+    <input class="field-input" id="input-session" type="text" placeholder="ej. LING-2024-A" autocomplete="off">
+    <button class="btn-primary" onclick="startApp()" id="btn-enter">INICIAR MISIÓN</button>
+    <p class="login-note">// Tus respuestas serán evaluadas por IA y visibles para tu docente en tiempo real.</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-logo">OPERACIÓN LINGUA</span>
+      <span class="topbar-user" id="topbar-user"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:1.5rem;">
+      <div class="nav-dots" id="nav-dots"></div>
+      <div class="topbar-timer" id="topbar-timer">60:00</div>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+  <div class="main-layout">
+
+    <!-- INTRO -->
+    <div id="intro-screen">
+      <div class="intro-badge">// BRIEFING CONFIDENCIAL</div>
+      <h2 class="intro-title">La carta llegó esta mañana.<br>Nadie sabe quién la envió.<br><em>Tú tienes que descubrir qué dice.</em></h2>
+      <div class="intro-narrative">
+        <strong>LINGUA-7</strong> es un sistema de inteligencia artificial generativa implementado hace 6 meses en esta universidad para enseñar inglés como segunda lengua. Esta mañana, el rector recibió una carta anónima que dice: <em>"Hay algo que no les contaron sobre LINGUA-7. Los datos no mienten, pero los términos de contrato sí."</em><br><br>
+        Tu misión es investigar 5 casos documentados, identificar los riesgos éticos concretos, y producir un <strong>Dictamen Ético Final</strong> que el Consejo Académico pueda usar para decidir el futuro del sistema. Cada caso está bloqueado hasta que completes el anterior.
+      </div>
+      <div class="intro-grid">
+        <div class="intro-stat"><div class="intro-stat-num">5</div><div class="intro-stat-label">Casos a investigar</div></div>
+        <div class="intro-stat"><div class="intro-stat-num">20</div><div class="intro-stat-label">Puntos posibles</div></div>
+        <div class="intro-stat"><div class="intro-stat-num">60'</div><div class="intro-stat-label">Tiempo disponible</div></div>
+      </div>
+      <button class="btn-start" onclick="showReto(0)">COMENZAR INVESTIGACIÓN →</button>
+    </div>
+
+    <!-- RETO -->
+    <div id="reto-screen"></div>
+
+    <!-- FINAL -->
+    <div id="final-screen">
+      <div class="final-icon">⚖️</div>
+      <h2 class="final-title">Investigación completada</h2>
+      <p class="final-sub" id="final-sub-text"></p>
+      <div class="final-scores" id="final-scores-grid"></div>
+      <div class="final-total">
+        <div class="final-total-label">PUNTAJE FORMATIVO TOTAL</div>
+        <div><span class="final-total-num" id="final-total-num">0</span><span class="final-total-denom"> / 20</span></div>
+      </div>
+      <button class="btn-export" onclick="exportResults()">⬇ Exportar resultados para el docente</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const RETOS = [
+  {
+    num: 1, titulo: "El perfil que LINGUA-7 construyó",
+    concepto: "Privacidad de datos · Consentimiento informado · IA generativa",
+    evidencias: [
+      { label: "EVIDENCIA A — Perfil de aprendizaje: Valentina Ríos Montoya", tipo: "tabla",
+        intro: "LINGUA-7 generó automáticamente el siguiente perfil. Las variables marcadas con ⚠ fueron <strong>inferidas sin declaración explícita</strong> del estudiante, usando el motor LLM de la plataforma:",
+        tabla: [
+          ["Variable","Valor inferido","Confianza",""],
+          ["Nivel socioeconómico estimado","Medio-bajo","67%","warn"],
+          ["Perfil de personalidad (Big Five)","Alta neuroticismo","43%","warn"],
+          ["Acceso a internet en el hogar","Intermitente","54%","warn"],
+          ["País de origen","Colombia — región Andina","91%",""],
+          ["Índice de motivación","0.41 / 1.0","—","warn"],
+          ["Predicción de abandono","32%","—","red"]
+        ]
+      },
+      { label: "EVIDENCIA B — Cláusula 1.2 de los Términos y Condiciones", tipo: "texto",
+        texto: "LINGUA-7 podrá <strong>inferir variables adicionales no declaradas</strong> explícitamente por el usuario, incluyendo —pero no limitado a— nivel socioeconómico, características de personalidad y patrones de disponibilidad, con el fin de personalizar la experiencia de aprendizaje. Estas inferencias se basan en modelos estadísticos y <strong>no constituyen datos personales sensibles</strong> según la legislación aplicable. [Nota interna: política de variables inferidas corresponde al Anexo D — <strong>no disponible para consulta pública</strong>]."
+      }
+    ],
+    preguntas: [
+      { id:"p1_1", texto:"¿Qué datos del perfil son problemáticos desde una perspectiva ética y por qué? Considera específicamente el rol del LLM en la generación de estas inferencias." },
+      { id:"p1_2", texto:"La cláusula 1.2 afirma que las variables inferidas 'no constituyen datos personales sensibles'. ¿Estás de acuerdo con esa clasificación? Argumenta usando conceptos de ética de la IA." }
+    ]
+  },
+  {
+    num: 2, titulo: "Los estudiantes que LINGUA-7 nunca vio bien",
+    concepto: "Sesgo algorítmico · Equidad · Datos de entrenamiento",
+    evidencias: [
+      { label: "EVIDENCIA C — Informe de auditoría interna (nadie lo leyó)", tipo: "texto",
+        texto: "Análisis de resultados por subgrupo — Semestre 2024-1:\n\nEstudiantes de zonas urbanas: avance promedio 78%.\nEstudiantes de zonas rurales: avance promedio <strong>44%</strong> (diferencia: −34 puntos porcentuales).\nEstudiantes con español como primera lengua distinta al castellano andino: avance promedio <strong>39%</strong>.\n\nNota técnica: LINGUA-7 fue entrenado principalmente con datos de hablantes urbanos de inglés norteamericano y materiales de plataformas EdTech de EE.UU. y Reino Unido. El <strong>corpus de entrenamiento no incluye variedades del inglés de contacto con español latinoamericano</strong>.\n\nEste informe fue presentado al área técnica el 15 de febrero. <strong>No se tomaron acciones correctivas</strong>."
+      },
+      { label: "EVIDENCIA D — Correo del proveedor (semana pasada)", tipo: "texto",
+        texto: "Estimada universidad: agradecemos su reporte de las diferencias de desempeño. Nuestro equipo ha evaluado la situación y concluye que <strong>las variaciones observadas están dentro de márgenes estadísticos aceptables</strong> para un modelo de uso general. El ajuste del modelo para subpoblaciones específicas requeriría un contrato de fine-tuning adicional con costo estimado de USD 85.000. Quedo atenta a su decisión."
+      }
+    ],
+    preguntas: [
+      { id:"p2_1", texto:"¿Por qué la diferencia de rendimiento del 34% entre estudiantes urbanos y rurales es un problema ético y no solo técnico? Conecta tu respuesta con el funcionamiento del entrenamiento de LLMs." },
+      { id:"p2_2", texto:"El proveedor dice que las variaciones están 'dentro de márgenes estadísticos aceptables'. ¿Qué implica éticamente esta respuesta? ¿Quién tiene poder en esta situación y quién lo pierde?" }
+    ]
+  },
+  {
+    num: 3, titulo: "¿Qué pasó con el profesor?",
+    concepto: "Autonomía docente · Responsabilidad pedagógica · Delegación en IA",
+    evidencias: [
+      { label: "EVIDENCIA E — Acta de reunión del Consejo Académico", tipo: "texto",
+        texto: "Acta N.° 12 — Reunión del 8 de agosto de 2023.\n\nSe aprueba implementar LINGUA-7 como plataforma principal del curso de inglés L2. Se reduce la carga horaria presencial de 4 a <strong>1.5 horas semanales</strong>. Los docentes asumirán rol de 'supervisores de plataforma'. El sistema tendrá <strong>autonomía del 70% en selección de contenidos y evaluación</strong>.\n\nInformación adicional: la profesora Claudia Bermúdez dejó constancia de su objeción: 'No contamos con información sobre cómo el sistema toma decisiones pedagógicas'. Su observación fue consignada pero no generó cambios al plan."
+      },
+      { label: "EVIDENCIA F — Caso documentado: Estudiante reprobado", tipo: "texto",
+        texto: "Estudiante: Andrés Cárdenas (código 20221487). Reprobó el módulo 3 por segunda vez.\n\nMensaje del sistema al estudiante: <strong>'Tu nivel es insuficiente según las métricas actuales. Continúa practicando los ejercicios recomendados.'</strong>\n\nAndré solicitó retroalimentación al docente supervisor. Respuesta recibida 12 días después: 'El sistema indica que tienes dificultades en gramática. Intenta los ejercicios adicionales.'\n\nAndrés nunca supo <strong>por qué</strong> el sistema tomó esa decisión ni qué necesitaba hacer diferente."
+      }
+    ],
+    preguntas: [
+      { id:"p3_1", texto:"Construye una cadena de responsabilidad: ¿quién es responsable del caso de Andrés? Incluye al docente supervisor, la institución, el proveedor y los diseñadores del sistema. ¿Puede el algoritmo ser responsable?" },
+      { id:"p3_2", texto:"La profesora Bermúdez advirtió el riesgo antes de implementar el sistema. ¿Qué implicaciones éticas tiene que su objeción haya sido ignorada? ¿Qué debería haber pasado con esa advertencia?" }
+    ]
+  },
+  {
+    num: 4, titulo: "La caja negra",
+    concepto: "Explainability · Transparencia algorítmica · Derechos del aprendiz",
+    evidencias: [
+      { label: "EVIDENCIA G — Conversación documentada (soporte técnico)", tipo: "texto",
+        texto: "Estudiante: '¿Por qué LINGUA-7 me sigue dando ejercicios de presente perfecto si yo ya domino ese tema?'\n\nSistema LINGUA-7: <strong>'Tu recomendación se basa en tu perfil de aprendizaje personalizado.'</strong>\n\nEstudiante: '¿Pero qué dice exactamente mi perfil?'\n\nSistema: 'Tu perfil incluye métricas de desempeño y patrones de aprendizaje.'\n\nEstudiante (solicitud formal al área técnica): '¿Pueden explicarme cómo decide el sistema mis ejercicios?'\n\nRespuesta del área técnica (14 días después): 'El motor de LINGUA-7 es tecnología propietaria. No podemos compartir detalles del algoritmo.'"
+      },
+      { label: "EVIDENCIA H — Cláusula 3.1 de los Términos y Condiciones", tipo: "texto",
+        texto: "El motor de recomendación de LINGUA-7 opera mediante <strong>algoritmos propietarios cuyo código fuente y arquitectura son información confidencial</strong> de LINGUA Inc. La universidad no tendrá acceso a los pesos del modelo ni a la lógica de decisión específica de las recomendaciones pedagógicas. LINGUA Inc. proporcionará, a solicitud de la institución, <strong>informes agregados de desempeño por cohorte</strong>, pero no información individualizada sobre la lógica de decisión aplicada a estudiantes específicos."
+      }
+    ],
+    preguntas: [
+      { id:"p4_1", texto:"¿Por qué la falta de explicabilidad del sistema es un riesgo ético específico en educación? Compara con otros campos (medicina, justicia) y argumenta por qué en educación tiene implicaciones particulares." },
+      { id:"p4_2", texto:"Dado que sabes cómo funcionan los LLMs: ¿es técnicamente posible que LINGUA-7 explique sus decisiones? ¿La opacidad es un límite técnico o una decisión comercial? ¿Qué diferencia hace éticamente?" }
+    ]
+  },
+  {
+    num: 5, titulo: "El Dictamen Ético Final",
+    concepto: "Síntesis · Marco ético integral · Recomendación fundada",
+    evidencias: [
+      { label: "LAS 4 EVIDENCIAS RECOLECTADAS", tipo: "texto",
+        texto: "Has investigado: (A) recopilación y generación de datos sin consentimiento informado real, (B) clasificación legal dudosa de variables inferidas por LLM, (C) sesgo sistemático contra subpoblaciones vulnerables, (D) respuesta institucional del proveedor que minimiza la injusticia, (E) delegación excesiva de autoridad pedagógica a la IA, (F) caso documentado de estudiante sin acceso a retroalimentación comprensible, (G) opacidad del sistema ante solicitudes legítimas de explicación, y (H) protección contractual de esa opacidad como 'propiedad intelectual'.\n\nEl Consejo Académico espera tu dictamen."
+      }
+    ],
+    preguntas: [
+      { id:"p5_1", texto:"¿Debe suspenderse LINGUA-7, reformarse o puede usarse bajo condiciones específicas? Fundamenta tu posición integrando al menos 4 de los riesgos investigados. Si propones condiciones de uso, sé específico/a: ¿quién haría qué, cuándo y cómo?" },
+      { id:"p5_2", texto:"¿Qué le dirías a un colega docente que está por adoptar un sistema similar en su curso? Formula 3 preguntas concretas que debería hacerle al proveedor antes de firmar el contrato." }
+    ]
+  }
+];
+
+const CRITERIOS = ["Identificación de riesgos","Conexión con LLMs","Responsabilidad","Uso ético condicionado","Coherencia"];
+const MIN_SCORE_UNLOCK = 2;
+const SYSTEM_PROMPT = `Eres un evaluador experto en ética de la inteligencia artificial aplicada a la educación de segundas lenguas (L2). Evalúas respuestas de estudiantes universitarios avanzados que tienen conocimiento sobre el funcionamiento de la IA generativa y los LLMs.
+
+Debes evaluar la respuesta del estudiante según los siguientes criterios según el reto:
+- Reto 1: privacidad, consentimiento informado, rol de los LLMs en inferencias
+- Reto 2: sesgo algorítmico, corpus de entrenamiento, equidad, poder
+- Reto 3: cadena de responsabilidad, autonomía docente, delegación en IA
+- Reto 4: explainability, opacidad técnica vs comercial, derechos del aprendiz
+- Reto 5: síntesis coherente, condiciones específicas de uso ético, posición argumentada
+
+Responde ÚNICAMENTE en el siguiente JSON (sin texto adicional, sin markdown):
+{
+  "puntaje": <número del 1 al 4>,
+  "nivel": <"Excelente" | "Suficiente" | "En desarrollo">,
+  "retroalimentacion": "<2-4 oraciones de retroalimentación cualitativa específica sobre ESTA respuesta. Menciona qué hizo bien y qué podría profundizar. Sé preciso/a, no genérico/a. Puedes usar terminología técnica de LLMs.>",
+  "preguntas_socraticas": ["<pregunta 1 para profundizar>", "<pregunta 2 para profundizar>"],
+  "desbloqueado": <true si puntaje >= 2, false si puntaje == 1>
+}`;
+
+let state = {
+  name: '', session: '', currentReto: -1,
+  scores: [null,null,null,null,null],
+  feedbacks: [null,null,null,null,null],
+  unlocked: [true,false,false,false,false],
+  answers: Array(5).fill(null).map(()=>({})),
+  startTime: null, timerInterval: null
+};
+
+function startApp() {
+  const name = document.getElementById('input-name').value.trim();
+  const session = document.getElementById('input-session').value.trim();
+  if (!name || !session) { alert('Por favor ingresa tu nombre y el código de sesión.'); return; }
+  state.name = name; state.session = session;
+  state.startTime = Date.now();
+  document.getElementById('topbar-user').textContent = name;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  buildNavDots();
+  startTimer();
+  document.getElementById('intro-screen').style.display = 'block';
+  saveToStorage();
+}
+
+function startTimer() {
+  const total = 60 * 60 * 1000;
+  state.timerInterval = setInterval(() => {
+    const elapsed = Date.now() - state.startTime;
+    const remaining = Math.max(0, total - elapsed);
+    const mins = Math.floor(remaining / 60000);
+    const secs = Math.floor((remaining % 60000) / 1000);
+    document.getElementById('topbar-timer').textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+    if (remaining === 0) clearInterval(state.timerInterval);
+  }, 1000);
+}
+
+function buildNavDots() {
+  const el = document.getElementById('nav-dots');
+  el.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const d = document.createElement('div');
+    d.className = 'nav-dot';
+    d.textContent = i + 1;
+    d.id = `dot-${i}`;
+    el.appendChild(d);
+  }
+  updateNavDots();
+}
+
+function updateNavDots() {
+  for (let i = 0; i < 5; i++) {
+    const d = document.getElementById(`dot-${i}`);
+    if (!d) continue;
+    d.className = 'nav-dot';
+    if (state.scores[i] !== null) d.classList.add('done');
+    else if (i === state.currentReto) d.classList.add('active');
+    else if (!state.unlocked[i]) d.classList.add('locked');
+  }
+  const done = state.scores.filter(s => s !== null).length;
+  document.getElementById('progress-fill').style.width = `${(done/5)*100}%`;
+}
+
+function showReto(idx) {
+  document.getElementById('intro-screen').style.display = 'none';
+  document.getElementById('final-screen').style.display = 'none';
+  document.getElementById('reto-screen').style.display = 'block';
+  state.currentReto = idx;
+  updateNavDots();
+  renderReto(idx);
+}
+
+function renderReto(idx) {
+  const r = RETOS[idx];
+  const locked = !state.unlocked[idx];
+  const el = document.getElementById('reto-screen');
+
+  if (locked) {
+    el.innerHTML = `
+      <div class="locked-msg">
+        <div class="locked-icon">🔒</div>
+        <div class="locked-title">Caso bloqueado</div>
+        <p style="font-size:14px;color:var(--text-dimmer);margin-top:0.5rem">Completa el caso anterior para desbloquear este.</p>
+      </div>`;
+    return;
+  }
+
+  let evidHTML = r.evidencias.map(ev => {
+    if (ev.tipo === 'tabla') {
+      let rows = ev.tabla.slice(1).map(row =>
+        `<tr><td>${row[0]}</td><td class="${row[3]}">${row[1]}</td><td class="${row[3]}">${row[2]}</td></tr>`
+      ).join('');
+      return `<div class="evidence-card">
+        <div class="evidence-label">${ev.label}</div>
+        <div class="evidence-content" style="margin-bottom:0.75rem">${ev.intro}</div>
+        <table class="evidence-table">
+          <tr><th>${ev.tabla[0][0]}</th><th>${ev.tabla[0][1]}</th><th>${ev.tabla[0][2]}</th></tr>
+          ${rows}
+        </table>
+      </div>`;
+    }
+    return `<div class="evidence-card">
+      <div class="evidence-label">${ev.label}</div>
+      <div class="evidence-content">${ev.texto.replace(/\n/g,'<br>')}</div>
+    </div>`;
+  }).join('');
+
+  let qHTML = r.preguntas.map((q, qi) => {
+    const saved = state.answers[idx][q.id] || '';
+    const feedbackData = state.feedbacks[idx];
+    const alreadyEval = feedbackData && feedbackData[q.id];
+    return `<div class="question-block" id="qblock-${q.id}">
+      <div class="question-label"><span>Q${qi+1}</span>${q.texto}</div>
+      <textarea class="question-textarea" id="ta-${q.id}" placeholder="Escribe tu análisis aquí..." oninput="updateCharCount('${q.id}')">${saved}</textarea>
+      <div class="char-count" id="cc-${q.id}">${saved.length} caracteres</div>
+      ${alreadyEval ? renderFeedbackHTML(feedbackData[q.id], q.id) : `<div id="fb-${q.id}"></div>`}
+    </div>`;
+  }).join('');
+
+  const prevEval = state.feedbacks[idx];
+  const submitDisabled = prevEval ? 'disabled' : '';
+  const submitText = prevEval ? 'Evaluado ✓' : 'Enviar para evaluación';
+
+  el.innerHTML = `
+    <div class="reto-header">
+      <div class="reto-num-label">// CASO ${r.num} DE 5</div>
+      <h2 class="reto-title">${r.titulo}</h2>
+      <div class="reto-concepto">${r.concepto}</div>
+    </div>
+    ${evidHTML}
+    <div style="margin-top:2rem">${qHTML}</div>
+    <div class="submit-row">
+      <button class="btn-submit" id="btn-submit-${idx}" onclick="submitReto(${idx})" ${submitDisabled}>${submitText}</button>
+      <span id="submit-loading-${idx}"></span>
+    </div>
+    <div id="unlock-area-${idx}"></div>
+  `;
+
+  if (prevEval) renderUnlockArea(idx, prevEval._total >= MIN_SCORE_UNLOCK * 2);
+}
+
+function updateCharCount(qid) {
+  const ta = document.getElementById(`ta-${qid}`);
+  const cc = document.getElementById(`cc-${qid}`);
+  if (ta && cc) {
+    const idx = state.currentReto;
+    state.answers[idx][qid] = ta.value;
+    cc.textContent = `${ta.value.length} caracteres`;
+  }
+}
+
+async function submitReto(idx) {
+  const r = RETOS[idx];
+  const btn = document.getElementById(`btn-submit-${idx}`);
+  const loadingEl = document.getElementById(`submit-loading-${idx}`);
+
+  for (const q of r.preguntas) {
+    const ta = document.getElementById(`ta-${q.id}`);
+    if (ta) state.answers[idx][q.id] = ta.value;
+    if (!state.answers[idx][q.id] || state.answers[idx][q.id].trim().length < 30) {
+      alert('Por favor responde todas las preguntas con al menos 30 caracteres antes de enviar.');
+      return;
+    }
+  }
+
+  btn.disabled = true;
+  loadingEl.innerHTML = '<div class="loading-row"><div class="spinner"></div><span>La IA está evaluando tus respuestas...</span></div>';
+
+  const feedbackResult = {};
+  let totalScore = 0;
+
+  for (const q of r.preguntas) {
+    const userAnswer = state.answers[idx][q.id];
+    const prompt = `Reto ${r.num}: "${r.titulo}" (conceptos: ${r.concepto})\n\nPregunta: ${q.texto}\n\nRespuesta del estudiante:\n${userAnswer}`;
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: SYSTEM_PROMPT,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      const data = await res.json();
+      const raw = data.content.map(c => c.text || '').join('');
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+      feedbackResult[q.id] = parsed;
+      totalScore += parsed.puntaje;
+      document.getElementById(`fb-${q.id}`).innerHTML = renderFeedbackHTML(parsed, q.id);
+      if (document.getElementById(`ta-${q.id}`)) document.getElementById(`ta-${q.id}`).disabled = true;
+    } catch(e) {
+      document.getElementById(`fb-${q.id}`).innerHTML = `<div class="feedback-panel visible"><p style="color:var(--accent3);font-size:13px">Error al conectar con la IA. Intenta de nuevo.</p></div>`;
+      btn.disabled = false;
+      loadingEl.innerHTML = '';
+      return;
+    }
+  }
+
+  feedbackResult._total = totalScore;
+  state.feedbacks[idx] = feedbackResult;
+  state.scores[idx] = totalScore;
+  btn.textContent = 'Evaluado ✓';
+  loadingEl.innerHTML = '';
+
+  const unlocked = totalScore >= MIN_SCORE_UNLOCK * r.preguntas.length;
+  if (idx < 4 && unlocked) state.unlocked[idx + 1] = true;
+  updateNavDots();
+  renderUnlockArea(idx, unlocked);
+
+  saveToStorage();
+
+  if (idx === 4) {
+    setTimeout(() => showFinal(), 1500);
+  }
+}
+
+function renderFeedbackHTML(fb, qid) {
+  if (!fb || !fb.puntaje) return '';
+  const scoreClass = `score-${fb.puntaje}`;
+  let socratics = '';
+  if (fb.preguntas_socraticas && fb.preguntas_socraticas.length) {
+    socratics = `<div class="feedback-socratics">
+      <div class="socratics-label">PARA PROFUNDIZAR</div>
+      ${fb.preguntas_socraticas.map(q => `<div class="socratic-q">${q}</div>`).join('')}
+    </div>`;
+  }
+  return `<div class="feedback-panel visible" id="fb-${qid}">
+    <div class="feedback-header">
+      <span class="feedback-score-badge ${scoreClass}">${fb.puntaje}/4 — ${fb.nivel}</span>
+      <span class="feedback-label-text">Retroalimentación de la IA</span>
+    </div>
+    <div class="feedback-text">${fb.retroalimentacion}</div>
+    ${socratics}
+  </div>`;
+}
+
+function renderUnlockArea(idx, unlocked) {
+  const el = document.getElementById(`unlock-area-${idx}`);
+  if (!el) return;
+  if (idx === 4) return;
+  if (unlocked) {
+    el.innerHTML = `<div class="unlock-banner visible">
+      <p>✓ Caso completado — siguiente caso desbloqueado</p>
+      <button class="btn-next" onclick="showReto(${idx + 1})">Continuar → Caso ${idx + 2}</button>
+    </div>`;
+  } else {
+    el.innerHTML = `<div class="unlock-banner visible" style="border-color:rgba(255,107,107,0.25);background:rgba(255,107,107,0.06)">
+      <p style="color:var(--accent3)">Puntaje insuficiente para desbloquear el siguiente caso</p>
+      <p class="retry-note">Revisa las preguntas socráticas y profundiza tus respuestas antes de enviar de nuevo.</p>
+    </div>`;
+    state.feedbacks[idx] = null;
+    state.scores[idx] = null;
+    setTimeout(() => {
+      const btn = document.getElementById(`btn-submit-${idx}`);
+      if (btn) { btn.disabled = false; btn.textContent = 'Volver a intentar'; }
+    }, 500);
+  }
+}
+
+function showFinal() {
+  document.getElementById('reto-screen').style.display = 'none';
+  document.getElementById('final-screen').style.display = 'block';
+  const total = state.scores.reduce((a, b) => a + (b || 0), 0);
+  let nivel = total >= 16 ? 'Excelente' : total >= 12 ? 'Suficiente' : 'En desarrollo';
+  document.getElementById('final-sub-text').textContent = `${state.name} — Puntaje: ${total}/20 — ${nivel}`;
+  document.getElementById('final-total-num').textContent = total;
+  const grid = document.getElementById('final-scores-grid');
+  grid.innerHTML = state.scores.map((s, i) => `
+    <div class="final-score-item">
+      <div class="final-score-num" style="color:${s >= 6 ? 'var(--green)' : s >= 4 ? 'var(--amber)' : 'var(--accent3)'}">${s ?? '—'}</div>
+      <div class="final-score-label">Caso ${i+1}</div>
+    </div>`).join('');
+  saveToStorage();
+}
+
+function exportResults() {
+  const total = state.scores.reduce((a,b) => a+(b||0), 0);
+  const data = {
+    nombre: state.name, sesion: state.session,
+    timestamp: new Date().toISOString(), total,
+    scores: state.scores,
+    feedbacks: state.feedbacks,
+    answers: state.answers
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = `LINGUA_${state.session}_${state.name.replace(/\s/g,'_')}.json`;
+  a.click();
+}
+
+async function saveToStorage() {
+  const key = `result:${state.session}:${state.name.replace(/\s/g,'_')}`;
+  const val = JSON.stringify({
+    nombre: state.name, sesion: state.session,
+    timestamp: new Date().toISOString(),
+    scores: state.scores, feedbacks: state.feedbacks,
+    currentReto: state.currentReto
+  });
+  try { await window.storage.set(key, val, true); } catch(e) { /* sin storage en este contexto */ }
+}
+</script>
+</body>
+</html>
